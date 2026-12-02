@@ -1,3 +1,6 @@
 [submodule "personal-pi"]
 	path = personal-pi
 	url = git@github.com:frankponte/personal-pi.git
+[submodule "sendo-init"]
+	path = sendo-init
+	url = git@github.com:frankponte/sendo-init.git

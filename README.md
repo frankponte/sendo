@@ -10,6 +10,7 @@ Localmente: `C:\Users\frank\sendo\<proyecto>`.
 | Proyecto | Descripción |
 |---|---|
 | [`personal-pi`](https://github.com/frankponte/personal-pi) | Configuración personal de [pi](https://github.com/badlogic/pi-coding-agent): skills, extensiones y prompts. |
+| [`sendo-init`](https://github.com/frankponte/sendo-init) | Repo semilla del ecosistema: infra como código detrás de `frankponte.com` y `elsendo.dev`, CLI, apps y skills de pi. |
 
 ## Trabajar con el workspace
 

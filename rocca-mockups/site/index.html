@@ -30,6 +30,13 @@
   .glass{background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(255,255,255,.8);box-shadow:0 10px 40px rgba(23,34,52,.10),inset 0 1px 0 rgba(255,255,255,.85)}
   .mock{background:rgba(23,34,52,.92);color:#fbe9d9;font-size:12px;text-align:center;padding:7px}
   [hidden]{display:none!important}
+  .iti{display:block;width:100%}
+  .iti__country-list{z-index:300;border-radius:12px;box-shadow:0 12px 30px rgba(23,34,52,.2)}
+  .legal-link{color:var(--orange);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  .modal{position:fixed;inset:0;background:rgba(23,34,52,.45);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px}
+  .modal-card{background:#fff;border-radius:20px;max-width:640px;width:100%;max-height:82vh;overflow:auto;padding:26px 30px;box-shadow:0 20px 60px rgba(23,34,52,.3)}
+  .modal-card h3{margin-bottom:14px}
+  .modal-body p{font-size:14.5px;line-height:1.55;margin:0 0 10px;color:var(--ink)}
   #pp-button iframe,#pp-card iframe{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important}
   #pp-button .paypal-buttons,#pp-card .paypal-buttons{border:0!important;box-shadow:none!important;background:transparent!important}
   .wrap{width:min(1640px,calc(100% - 40px));margin:auto;padding:40px 0 72px}
@@ -50,6 +57,48 @@
   .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:24px;align-items:stretch;height:clamp(640px,calc(100vh - 230px),980px)}
   @media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr);height:auto}}
   .layout>.summary{overflow:auto;min-height:0}
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:stretch}
+  @media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+  .quests-side{border-radius:22px;padding:26px 30px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.95);box-shadow:0 10px 30px rgba(23,34,52,.08);display:flex;flex-direction:column;justify-content:center}
+  .quests-side .sub-label{margin-bottom:6px}
+  .hero .pill-info:empty{display:none}
+  #s-kind,#s-lines,#s-bcvdate,.quests-side .sub-label{display:none!important}
+  .hero .summary{padding:18px 24px 16px}
+  .hero .summary .skel{display:none}
+  .hero .summary .summary-logo{width:112px!important;margin:0 0 8px!important}
+  .hero .summary h2{margin-top:0;font-size:19px}
+  .hero .summary .total{font-size:32px;margin-top:8px}
+  .hero .summary .bs{margin-top:2px}
+  .hero .summary .bcv{margin-top:2px}
+  .quests-side{padding:18px 24px;justify-content:center}
+  .quests-side .quests li{padding:8px 0}
+  .quests-side .quests{margin-top:6px;border-top-color:rgba(23,34,52,.12)}
+  .quests-side .quests li{color:var(--navy);border-bottom-color:rgba(23,34,52,.1);font-size:16px}
+  .quests-side .q-pill{background:#e3e8f0;color:#42526b}
+  .quests-side .quests li.done .q-pill{background:#1f9d5b;color:#fff}
+  .hero .summary{border-radius:22px;background:rgba(23,34,52,.88);color:#fff;border:1px solid rgba(255,255,255,.12);padding:26px 30px;box-shadow:0 10px 40px rgba(23,34,52,.14)}
+  .hero .progress{display:none}
+  .hero .progress ol{width:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:row;gap:26px}
+  .hero .progress .seg{height:8px;background:rgba(255,255,255,.16)}
+  .hero .progress li .lbl{color:#c9d4e8;font-size:17px;white-space:normal}
+  .hero .progress li.on .lbl,.hero .progress li.done .lbl{color:#fff}
+  .hero .progress li.done .seg i{background:#1f9d5b}
+  .hero .progress li.on .seg i{background:#ec7820}
+  .hero .progress .lbl::before{color:#4ade80}
+  .layout>.panel{flex:1;min-height:360px;overflow:auto}
+  #v1.on{display:flex;flex-direction:column;flex:1;min-height:0}
+  #v1 #blocks{flex:1;display:flex;flex-direction:column;min-height:0}
+  #v1 #blocks>.step.on{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px}
+  #v1 #blocks>.step.on .nav{margin-top:14px;margin-bottom:12px;justify-content:center}
+  @media(min-width:861px){
+    #v1 #blocks>.step.on>.sub-label,#v1 #blocks>.step.on>.lead{display:none}
+    #v1 #blocks>.step.on h2{margin-bottom:12px}
+  }
+  .layout>.panel{padding:18px 30px 16px}
+  .fee-note{font-size:12.5px;line-height:1.4;color:#c9d4e8;margin-top:8px}
+  #v1 #blocks>.step.on .nav .btn{flex:0 0 auto;min-width:280px}
+  .field label.check{align-items:center!important}
+  .field input[type="checkbox"]{margin:0!important}
   #steps li{cursor:pointer}
   #show-cal{display:none;margin-bottom:12px}
   @media(max-width:860px){
@@ -64,13 +113,14 @@
   }
   @media(min-width:861px){
     html,body{height:100%;overflow:hidden}
-    .wrap{height:100vh;height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;padding:52px 40px 128px}
+    .wrap{height:calc(100vh - 32px);height:calc(100dvh - 32px);box-sizing:border-box;display:flex;flex-direction:column;padding:22px 40px 26px}
     .brand{margin:0 0 16px;display:flex;justify-content:center}
     .brand img{width:160px}
     .progress{margin-bottom:20px;padding:16px 28px 14px}
     .progress .seg{height:8px}
     .progress .lbl{font-size:17px}
-    .layout{flex:1;min-height:0;height:auto;gap:32px}
+    .layout{display:flex;flex-direction:column;gap:22px;flex:1;min-height:0;height:auto}
+    .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
     .layout>.panel{overflow:auto}
     .layout>.summary{padding:14px 24px}
     .summary .sd{margin-top:10px;padding-top:10px;gap:5px 12px;font-size:14px}
@@ -300,32 +350,39 @@
   .hidden{display:none!important}
   footer{color:var(--muted);font-size:12px;text-align:center;padding:16px 0 0}
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@24/build/css/intlTelInput.css">
 </head>
 <body>
 <div class="ambient" id="ambient" aria-hidden="true"></div>
 <div class="mock">PRUEBA · sandbox de VEX Pay y PayPal · sin cobros reales</div>
 <div class="wrap">
 
-  <nav class="progress glass" aria-label="Progreso del pago"><ol id="steps"></ol></nav>
 
   <div class="layout">
+    <div class="hero">
     <aside class="summary" id="summary" aria-busy="true">
       <img class="summary-logo" src="img/rocca-logo.png" alt="Rocca Ingeniería">
       <div class="eyebrow" id="s-kind"><span class="skel" style="display:inline-block;width:140px;height:12px"></span></div>
       <h2 id="s-title"><span class="skel" style="display:block;width:85%;height:22px;margin-top:10px"></span></h2>
       <p class="desc" id="s-sub"><span class="skel" style="display:block;width:100%;height:12px;margin-top:10px"></span></p>
-      <ul class="quests" id="quests">
-        <li id="q1"><span class="q-t">Completa tus datos</span><span class="q-pill">Pendiente</span></li>
-        <li id="q2"><span class="q-t">Paga tu visita</span><span class="q-pill">Pendiente</span></li>
-        <li id="q3" class="sched hidden"><span class="q-t">Agenda el día</span><span class="q-pill">Pendiente</span></li>
-      </ul>
       <ul class="lines" id="s-lines"></ul>
-      <div class="total-lbl">Total</div>
+      <div class="total-lbl">Subtotal</div>
       <div class="total" id="s-total">US$ —</div>
+      <div class="fee-note">Más la comisión de la pasarela, que se calcula al elegir el método.</div>
       <div class="bs" id="s-bs"><span class="skel" style="display:inline-block;width:150px;height:18px"></span></div>
       <div class="bcv" id="s-bcv"><span class="skel" style="display:inline-block;width:110px;height:12px"></span></div>
       <div class="pill-info" id="s-bcvdate"></div>
     </aside>
+    <div class="quests-side">
+      <div class="sub-label">Tu avance</div>
+      <ul class="quests" id="quests">
+        <li id="q1"><span class="q-t">Completa tus datos</span><span class="q-pill">Pendiente</span></li>
+        <li id="q2"><span class="q-t">Paga la inspección</span><span class="q-pill">Pendiente</span></li>
+        <li id="q3" class="sched hidden"><span class="q-t">Agenda el día</span><span class="q-pill">Pendiente</span></li>
+      </ul>
+    </div>
+    <nav class="progress" aria-label="Progreso del pago"><ol id="steps"></ol></nav>
+    </div>
 
     <section class="panel glass">
       <!-- Paso 1: solicitud (los bloques salen del cobro) -->
@@ -396,6 +453,21 @@
   <footer>Rocca Ingeniería · Pagos con VEX Pay (bolívares) y PayPal (dólares).</footer>
 </div>
 
+<div class="modal" id="legal-modal" hidden role="dialog" aria-modal="true" aria-labelledby="legal-title">
+  <div class="modal-card">
+    <h3 id="legal-title">Términos de la visita y privacidad</h3>
+    <div class="modal-body">
+<p><b>1. Qué incluye.</b> Una evaluación técnica inicial de tu terreno o proyecto. No incluye presupuesto ni ejecución de obra, salvo acuerdo escrito posterior.</p>
+<p><b>2. Pago.</b> US$ 30,00 de subtotal, más la comisión de la pasarela de pago (VEX Pay o PayPal), que se muestra antes de confirmar. Rocca no recibe ni guarda datos de tu tarjeta.</p>
+<p><b>3. Cancelación.</b> Puedes reprogramar la visita con al menos 24 horas de anticipación. [Política de reembolso pendiente de confirmación por Rocca].</p>
+<p><b>4. Tus datos.</b> El responsable es [razón social y RIF de Rocca Ingeniería, pendientes]. Los usamos para cotizar, agendar y facturar tu visita, y para avisarte por WhatsApp y correo. Los conservamos por el tiempo necesario para cumplir esa finalidad y las obligaciones fiscales.</p>
+<p><b>5. Tus derechos.</b> Puedes pedir acceso, corrección o eliminación escribiendo a [correo de privacidad, pendiente].</p>
+<p><i>Borrador para revisión legal de Rocca. Los datos entre corchetes se completan antes de salir en vivo.</i></p>
+</div>
+    <div class="nav" style="justify-content:center"><button class="btn" id="legal-close" type="button" style="flex:0 0 auto;min-width:200px">Entendido</button></div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@24/build/js/intlTelInput.min.js"></script>
 <script type="module">
   const API = "/pay/api";
   const $ = id => document.getElementById(id);
@@ -466,12 +538,12 @@
           .map(x => { const [a, b] = x.split("|"); return `<button type="button" class="pick" aria-pressed="false" data-value="${a}"><b>${a}</b><small>${b}</small></button>`; }).join("")}
       </div>` });
     if (req.includes("contact")) B.push({ id: "contact", html: `
-      <div class="sub-label">Tus datos</div><h2>¿Cómo te llamas y te contactamos?</h2><p class="lead">Con WhatsApp o correo basta. Te confirmamos por ambos si los das.</p>${req.includes("name") ? `<div class="field" data-f="name"><label for="name" class="req">Nombre y apellido</label><input id="name" autocomplete="name" placeholder="Ej. María Pérez"><div class="msg"></div></div>` : ""}
+      <div class="sub-label">Tus datos</div><h2>Completa tus datos personales</h2><p class="lead">Con WhatsApp o correo basta. Te confirmamos por ambos si los das.</p>${req.includes("name") ? `<div class="field" data-f="name"><label for="name" class="req">Nombre y apellido</label><input id="name" autocomplete="name" placeholder="Ej. María Pérez"><div class="msg"></div></div>` : ""}
       <div class="grid2">
-        <div class="field" data-f="phone"><label for="phone" class="req">WhatsApp</label><input id="phone" inputmode="tel" autocomplete="tel" placeholder="+58 412 000 0000"><div class="msg"></div></div>
+        <div class="field" data-f="phone"><label for="phone" class="req">WhatsApp</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="412 000 0000"><div class="msg"></div></div>
         <div class="field" data-f="email"><label for="email" class="req">Correo</label><input id="email" type="email" autocomplete="email" placeholder="maria@correo.com"><div class="msg"></div></div>
       </div>
-      <div class="field" data-f="consent"><label class="check"><input type="checkbox" id="consent"><span>Acepto que Rocca use estos datos para ${p.kind === "visit" ? "cotizar y agendar mi visita" : "procesar este pago y mi facturación"}. <span style="color:#b94d08">[Texto legal pendiente de Rocca]</span></span></label><div class="msg"></div></div>` });
+      <div class="field" data-f="consent"><label class="check"><input type="checkbox" id="consent"><span>Acepto los <a href="#" class="legal-link" id="legal-open">términos de la visita y el tratamiento de mis datos</a>.</span><div class="msg"></div></div>` });
     return B;
   }
 
@@ -514,11 +586,26 @@
     go(2);
     if (r.paid) markPaid(r.reference);
   }
+  let iti = null;
+  function initPhone() {
+    if (iti || !$("phone") || !window.intlTelInput) return;
+    iti = window.intlTelInput($("phone"), { initialCountry: "ve", separateDialCode: true, countrySearch: true,
+      preferredCountries: ["ve", "co", "us", "es", "pa", "mx"], dropdownContainer: document.body });
+  }
+  function setPhone(full) {
+    const m = String(full).match(/^\+(\d{1,4})\s*(.*)$/);
+    if (!m || !iti) { $("phone").value = full; return; }
+    const ISO = { "58": "ve", "57": "co", "1": "us", "34": "es", "507": "pa", "52": "mx", "55": "br", "51": "pe", "56": "cl", "593": "ec" };
+    if (ISO[m[1]]) iti.setCountry(ISO[m[1]]);
+    $("phone").value = m[2];
+  }
   function prefillFields() {
     const d = st.d;
     if (d.service) document.querySelector('[data-group="service"] [data-value="' + d.service + '"]')?.click();
     if (d.type) document.querySelector('[data-group="type"] [data-value="' + d.type + '"]')?.click();
-    ["name", "phone", "email", "city", "address", "company"].forEach(k => { if (d[k] && $(k)) $(k).value = d[k]; });
+    ["name", "email", "city", "address", "company"].forEach(k => { if (d[k] && $(k)) $(k).value = d[k]; });
+    initPhone();
+    if (d.phone && $("phone")) setPhone(d.phone);
     if (d.rif && $("rif")) {
       if (st.type === "juridica") $("rif").value = d.rif;
       else { const m = d.rif.match(/^([VEP])-?(.*)$/i); if (m) { document.querySelector('[data-doc="' + m[1].toUpperCase() + '"]')?.click(); $("rif").value = m[2]; } }
@@ -570,7 +657,7 @@
     if (r.includes("service") && !st.d.service) return false;
     if (r.includes("name") && !/^\S+\s+\S+/.test((st.d.name || "").trim())) return false;
     if (r.includes("contact")) {
-      const phoneOk = (st.d.phone || "").replace(/\D/g, "").length >= 10;
+      const phoneOk = /^\+?[0-9 \-()]+$/.test((st.d.phone || "").trim()) && (st.d.phone || "").replace(/\D/g, "").length >= 7 && (st.d.phone || "").replace(/\D/g, "").length <= 15;
       const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(st.d.email || "");
       if (!phoneOk || !emailOk) return false;
     }
@@ -580,7 +667,7 @@
   function syncData() {
     const v = id => ($(id) ? $(id).value.trim() : "");
     if ($("name")) st.d.name = v("name");
-    if ($("phone")) st.d.phone = v("phone");
+    if ($("phone")) st.d.phone = (iti ? "+" + iti.getSelectedCountryData().dialCode + " " : "") + v("phone");
     if ($("email")) st.d.email = v("email");
     if ($("company")) st.d.company = v("company");
     if ($("rif")) st.d.rif = $("rif-type").value + "-" + v("rif").replace(/[\s-]/g, "").toUpperCase();
@@ -593,7 +680,7 @@
     name:    { el: "name",    check: v => /^\S+\s+\S+/.test(v.trim()) ? "" : "Escribe nombre y apellido." },
     rif:     { el: "rif",     check: v => { const t = $("rif-type").value, n = v.trim().replace(/[\s-]/g, "").toUpperCase(); const ok = t === "P" ? /^[A-Z0-9]{6,12}$/.test(n) : t === "J" || t === "G" ? /^\d{9}$/.test(n) : /^\d{6,9}$/.test(n); return ok ? "" : (t === "J" || t === "G" ? "Escribe los 9 dígitos del RIF." : "Escribe el número de tu documento."); } },
     company: { el: "company", check: () => "" },
-    phone:   { el: "phone",   check: v => v.replace(/\D/g, "").length >= 10 ? "" : "Escribe un WhatsApp válido (mínimo 10 dígitos)." },
+    phone:   { el: "phone",   check: v => { const t = v.trim(), d = t.replace(/\D/g, ""); return /^\+?[0-9 \-()]+$/.test(t) && d.length >= 7 && d.length <= 15 ? "" : "Escribe un WhatsApp válido (7 a 15 dígitos)."; } },
     email:   { el: "email",   check: v => /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.trim()) ? "" : "Escribe un correo válido." },
     city:    { el: "city",    check: v => v.trim().length >= 3 ? "" : "Escribe ciudad y estado." },
     address: { el: "address", check: v => v.trim().length >= 8 ? "" : "Escribe la dirección (mínimo 8 caracteres)." }
@@ -674,7 +761,7 @@
   window.go = go;
 
   function renderSteps(p) {
-    const names = ["Completa tus datos", "Paga tu visita"].concat(p.schedule ? ["Agenda el día"] : []);
+    const names = ["Completa tus datos", "Paga la inspección"].concat(p.schedule ? ["Agenda el día"] : []);
     $("steps").style.gridTemplateColumns = "repeat(" + names.length + ",minmax(0,1fr))";
     $("steps").innerHTML = names.map((n, i) => '<li data-step="' + (i + 1) + '"><div class="seg"><i></i></div><div class="lbl">' + n + "</div></li>").join("");
     if (!p.schedule) document.getElementById("v3").remove();
@@ -917,6 +1004,11 @@
     }
   });
 
+  document.addEventListener("click", e => {
+    if (e.target.closest("#legal-open")) { e.preventDefault(); $("legal-modal").hidden = false; }
+    if (e.target.closest("#legal-close") || e.target.id === "legal-modal") $("legal-modal").hidden = true;
+  });
+
   // ---------- Arranque ----------
   (async function init() {
     let p;
@@ -929,6 +1021,7 @@
       try { st.d = (await api("/prefill?lead=" + encodeURIComponent(LEAD))).data || {}; } catch (_) {}
     }
     showBlocks(p);
+    initPhone();
     liveSummary();
     await restoreVisit();
     api("/config").then(c => {

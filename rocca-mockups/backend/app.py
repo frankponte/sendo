@@ -272,7 +272,7 @@ def validate_visit(body, requires):
     if "contact" in requires:
         fields["phone"] = s("phone", 40)
         fields["email"] = s("email", 120)
-        if len(re.sub(r"\D", "", fields["phone"])) < 10:
+        if not (7 <= len(re.sub(r"\D", "", fields["phone"])) <= 15 and re.match(r"^\+?[0-9 \-()]+$", fields["phone"].strip())):
             bad.append("phone")
         if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$", fields["email"]):
             bad.append("email")

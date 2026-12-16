@@ -1,0 +1,946 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Rocca - Pagos</title>
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="img/favicon-512.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preload" href="fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face{font-family:"Archivo Variable";src:url(fonts/archivo-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+  @font-face{font-family:"DM Sans Variable";src:url(fonts/dm-sans-latin-wght-normal.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+  :root{--navy:#324465;--dark:#172234;--orange:#ec7820;--ink:#1c2b43;--muted:#53647b;--line:#dce3ec;--ok:#1f7a4d;--err:#b3261e;--head:"Archivo Variable",Arial,Helvetica,sans-serif;--body:"DM Sans Variable",system-ui,-apple-system,"Segoe UI",sans-serif}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;background:linear-gradient(160deg,#eef3fb,#f7efe8);position:relative;overflow-x:hidden}
+  h1,h2,h3{font-family:var(--head);letter-spacing:-.015em;margin:0;color:var(--dark)}
+
+  /* ambient.gradient: capa lenta, pausable, sin movimiento con "reducir movimiento" */
+  .ambient{position:fixed;inset:-30%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 20% 30%,rgba(88,116,164,.22),transparent 45%),radial-gradient(circle at 80% 70%,rgba(236,120,32,.16),transparent 50%);animation:ambient-shift 18s ease-in-out infinite alternate}
+  .ambient.is-paused{animation-play-state:paused}
+  @keyframes ambient-shift{from{transform:translate3d(-3%,-2%,0) scale(1)}to{transform:translate3d(3%,2%,0) scale(1.06)}}
+  .ambient-toggle{position:fixed;right:14px;bottom:14px;z-index:5;border:1px solid var(--line);background:rgba(255,255,255,.9);border-radius:999px;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:700;color:var(--navy);cursor:pointer}
+  @media (prefers-reduced-motion:reduce){.ambient{animation:none!important}}
+  body.reduce .ambient{animation:none!important}
+
+  .glass{background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(255,255,255,.8);box-shadow:0 10px 40px rgba(23,34,52,.10),inset 0 1px 0 rgba(255,255,255,.85)}
+  .mock{background:rgba(23,34,52,.92);color:#fbe9d9;font-size:12px;text-align:center;padding:7px}
+  [hidden]{display:none!important}
+  #pp-button iframe,#pp-card iframe{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important}
+  #pp-button .paypal-buttons,#pp-card .paypal-buttons{border:0!important;box-shadow:none!important;background:transparent!important}
+  .wrap{width:min(1640px,calc(100% - 40px));margin:auto;padding:40px 0 72px}
+  .brand{margin:4px 0 18px}
+  .brand img{width:200px;height:auto}
+
+  /* Un solo indicador de progreso */
+  .progress{border-radius:18px;padding:14px 18px 12px;margin-bottom:18px}
+  .progress ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .progress li{min-width:0}
+  .progress .seg{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-bottom:8px}
+  .progress .seg i{display:block;height:100%;width:0;background:var(--orange);transition:width .45s cubic-bezier(.22,1,.36,1)}
+  .progress li.done .seg i{width:100%;background:var(--navy)}
+  .progress .lbl{font-family:var(--head);font-weight:800;font-size:15px;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .progress li.on .lbl{color:var(--dark)}
+  .progress li.done .lbl{color:var(--navy)}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:24px;align-items:stretch;height:clamp(640px,calc(100vh - 230px),980px)}
+  @media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr);height:auto}}
+  .layout>.summary{overflow:auto;min-height:0}
+  #steps li{cursor:pointer}
+  #show-cal{display:none;margin-bottom:12px}
+  @media(max-width:860px){
+    .layout{display:flex;flex-direction:column}
+    .layout>.panel{order:1}
+    .layout>.summary{order:2}
+    #show-cal{display:inline-flex}
+    #fc{display:none}
+    .cal-legend{display:none}
+    #cal-step.show-cal #fc{display:block;min-height:440px}
+    #cal-step.show-cal .cal-legend{display:flex}
+  }
+  @media(min-width:861px){
+    html,body{height:100%;overflow:hidden}
+    .wrap{height:100vh;height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;padding:52px 40px 128px}
+    .brand{margin:0 0 16px;display:flex;justify-content:center}
+    .brand img{width:160px}
+    .progress{margin-bottom:20px;padding:16px 28px 14px}
+    .progress .seg{height:8px}
+    .progress .lbl{font-size:17px}
+    .layout{flex:1;min-height:0;height:auto;gap:32px}
+    .layout>.panel{overflow:auto}
+    .layout>.summary{padding:14px 24px}
+    .summary .sd{margin-top:10px;padding-top:10px;gap:5px 12px;font-size:14px}
+    #s-sub{display:none}
+    .summary .total{font-size:34px;margin-top:8px}
+    .summary-logo{margin-bottom:10px!important}
+    footer{display:none}
+  }
+  .layout>.panel{display:flex;flex-direction:column;min-height:0}
+  #v3.on{display:flex;flex-direction:column;flex:1;min-height:0}
+  #cal-step.step.on{display:flex;flex-direction:column;flex:1;min-height:0}
+  #cal-step .cal-legend{flex:none}
+
+  /* Resumen: la solicitud completa, editable */
+  .summary{border-radius:22px;padding:30px;background:rgba(23,34,52,.88);color:#fff;border:1px solid rgba(255,255,255,.12);min-width:0}
+  .eyebrow{color:#c9d4e8;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
+  .summary h2{color:#fff;font-size:20px;margin-top:8px}
+  .quests{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid rgba(255,255,255,.14)}
+  .quests li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px;color:#e8eef8}
+  .quests li:last-child{border-bottom:0}
+  .quests li.hidden{display:none}
+  .quests .q-t{font-family:var(--head);font-weight:700}
+  .quests .q-pill{font-size:12px;font-weight:800;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);color:#a9b8d0;white-space:nowrap}
+  .quests li.done .q-pill{background:#1f9d5b;color:#fff}
+  .summary-logo{display:block;width:min(170px,65%);height:auto;filter:brightness(0) invert(1);margin:0 auto 12px}
+  .summary .desc{color:#c9d4e8;font-size:14px;margin:6px 0 0}
+  .svc-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .svc-pick[hidden]{display:none}
+  .svc-chip{appearance:none;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:8px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .svc-chip[aria-pressed="true"]{background:var(--orange);border-color:var(--orange);color:var(--dark)}
+  .svc-chip:focus-visible{outline:2px solid #ffb27a;outline-offset:3px}
+  .sd{margin:16px 0 0;display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px 14px;align-items:baseline;font-size:15px;border-top:1px solid rgba(255,255,255,.14);padding-top:14px}
+  .sd dt{color:#a9b8d0}
+  .sd dd{margin:0;color:#fff;overflow-wrap:anywhere}
+  .sd dd.empty{color:#6f7f99}
+  .sd button{background:none;border:0;color:#ffb27a;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
+  .sd button:focus-visible{outline:2px solid #ffb27a;outline-offset:3px;border-radius:3px}
+  .lines{list-style:none;margin:16px 0 0;padding:14px 0 0;border-top:1px solid rgba(255,255,255,.14);display:grid;gap:6px;font-size:14px}
+  .lines li{display:flex;justify-content:space-between;gap:12px;color:#dfe7f4}
+  .lines li b{color:#fff;font-weight:600;white-space:nowrap}
+  .total{font-family:var(--head);font-size:40px;font-weight:800;color:var(--orange);margin-top:14px;line-height:1}
+  .total-lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#a9b8d0;margin-top:14px}
+  .bs{color:#fff;font-size:17px;font-weight:600;margin-top:8px;min-height:26px}
+  .bcv{color:#a9b8d0;font-size:12px;margin-top:3px;min-height:18px}
+  .pill-info{display:inline-block;margin-top:10px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#e6edf8;font-size:12px;font-weight:600}
+  .pill-info:empty{display:none}
+  .skel{background:linear-gradient(90deg,#e3e8f1 0%,#f6f8fc 50%,#e3e8f1 100%);background-size:200% 100%;border-radius:8px;animation:skel 1.4s linear infinite}
+  .summary .skel{background:linear-gradient(90deg,#3a4a63 0%,#4d6080 50%,#3a4a63 100%);background-size:200% 100%}
+  @keyframes skel{from{background-position:200% 0}to{background-position:-200% 0}}
+  @media (prefers-reduced-motion:reduce){.skel{animation:none!important}}
+  body.reduce .skel{animation:none!important}
+
+  .panel{border-radius:22px;padding:24px;min-width:0}
+  .panel h2{font-size:24px;margin-bottom:4px}
+  .panel .lead{color:var(--muted);font-size:14.5px;margin:0 0 18px}
+  .sub-label{font-family:var(--head);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:var(--navy);margin-bottom:6px}
+  .step{display:none}.step.on{display:block;animation:in .4s cubic-bezier(.22,1,.36,1)}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.step.on{animation:none}}
+
+  .pills{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pills.one{grid-template-columns:1fr}
+  @media(max-width:560px){.pills{grid-template-columns:1fr}}
+  .pick{appearance:none;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.78);border-radius:16px;padding:14px 16px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:2px;transition:border-color .2s,box-shadow .2s,transform .2s}
+  .pick:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(23,34,52,.08)}
+  .pick b{font-family:var(--head);font-size:16px;color:var(--dark)}
+  .pick small{font-size:13px;color:var(--muted)}
+  .pick[aria-pressed="true"]{border-color:var(--orange);background:#fff;box-shadow:0 0 0 2px rgba(236,120,32,.22) inset}
+  .pick:focus-visible,.btn:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+  .pay-options .pick{min-height:132px;padding:22px 22px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+  .pay-options .pick b{font-size:19px}
+  .pay-options .pick small{font-size:14px;line-height:1.4}
+  .pay-options{align-items:stretch}
+  .pay-options .pick{align-self:stretch}
+  #v2{position:relative}
+  .pay-options{display:grid;grid-template-columns:1fr;gap:12px;align-items:stretch}
+  @media(max-width:560px){.pay-options{grid-template-columns:1fr}}
+  .vex-btn{appearance:none;border:1.5px solid #6C5CEB;border-radius:18px;padding:20px 22px;min-height:132px;background:#fff;color:#1c1f2e;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:2px;box-shadow:0 10px 24px rgba(108,92,235,.16);transition:filter .2s,transform .2s}
+  .vex-btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+  .vex-btn:focus-visible{outline:3px solid #ffb27a;outline-offset:3px}
+  .vex-btn .vex-k{font-size:13px;color:#5b6b82}
+  .vex-btn .vex-logo{display:block;height:36px;width:auto;margin:4px 0 2px}
+  .link-btn{appearance:none;border:0;background:none;color:#fff;font:inherit;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px}
+  .vex-btn small{font-size:13px;color:#5b6b82;line-height:1.4;margin-top:6px}
+  .pp-panel{border-radius:18px;background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.95);padding:14px;min-width:0;min-height:132px;display:flex;flex-direction:column;gap:10px;justify-content:center}
+  .pp-panel>#pp-button{min-height:45px}
+  .card-trigger{appearance:none;border:0;border-radius:6px;min-height:45px;background:#2c2e2f;color:#fff;font:inherit;font-weight:600;font-size:15px;cursor:pointer;width:100%}
+  .card-trigger:hover{background:#1c1d1e}
+  #pp-card{min-height:45px}
+  #pp-button,#pp-card{display:flex;flex-direction:column;align-items:center}
+  #pp-button .paypal-buttons,#pp-card .paypal-buttons,#pp-button iframe,#pp-card iframe{margin:0 auto!important;display:block!important}
+  .pay-overlay{position:fixed;z-index:99999;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border-radius:22px;color:var(--navy);font-weight:700}
+  .pay-overlay[hidden]{display:none}
+  #v2.is-waiting .pay-options{pointer-events:none}
+  #v2.is-waiting .pay-options *{pointer-events:none!important}
+  .spin{width:36px;height:36px;border-radius:50%;border:3px solid rgba(23,34,52,.15);border-top-color:var(--navy);animation:pay-spin .9s linear infinite}
+  @keyframes pay-spin{to{transform:rotate(360deg)}}
+  #v2.card-mode .vex-btn,#v2.card-mode #card-trigger,#v2.card-mode #pp-button,#v2.card-mode #pay-note,#v2.card-mode #vex-box{display:none}
+  #v2.card-mode #pp-card{display:block}
+  #v2.card-mode .pay-options{grid-template-columns:1fr}
+  #v2.card-mode .pp-panel{min-height:560px;padding:18px}
+  .card-back{display:none;appearance:none;border:0;background:none;color:var(--navy);font:inherit;font-weight:700;font-size:14px;padding:0 0 12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  #v2.card-mode .card-back{display:inline-flex}
+  #v2.card-mode .pick,#v2.card-mode .info-note{display:none}
+  #v2.card-mode .pay-options{grid-template-columns:1fr}
+  #v2.card-mode .pp-panel{min-height:560px;padding:18px}
+  .pp-panel{border-radius:18px;background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.95);padding:14px;min-width:0;display:flex;flex-direction:column;justify-content:center}
+  .pp-panel>div{width:100%}
+  .info-note{margin-top:14px;border-radius:16px;padding:14px 18px;background:rgba(236,120,32,.10);border:1px solid rgba(236,120,32,.35);color:var(--dark);font-size:14px;line-height:1.5}
+  .info-note b{font-family:var(--head)}
+  .pills-sm{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+  .pills-sm[hidden]{display:none}
+  .chip{appearance:none;border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:999px;padding:7px 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--navy);color:#fff}
+
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;min-width:0}
+  .field label{font-size:13.5px;font-weight:700;color:var(--dark)}
+  .field label.req::after{content:" *";color:var(--err);font-weight:800}
+  .field input{border:1px solid rgba(255,255,255,.95);border-radius:14px;padding:12px 14px;font:inherit;min-height:48px;background:rgba(255,255,255,.8);color:var(--ink);width:100%}
+  .field input::placeholder{color:#8a97a9}
+  .field input:focus{outline:none;border-color:var(--orange);box-shadow:0 0 0 4px rgba(236,120,32,.18)}
+  .field.invalid input{border-color:var(--err);box-shadow:0 0 0 3px rgba(179,38,30,.12)}
+  .field .msg{font-size:12.5px;color:var(--err);min-height:0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .check{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;margin:4px 0 2px;cursor:pointer}
+  .idgroup{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden;transition:box-shadow .2s,border-color .2s}
+  .idgroup:focus-within{border-color:var(--orange);box-shadow:0 0 0 3px rgba(236,120,32,.18)}
+  .idgroup select{border:0;border-right:1px solid var(--line);border-radius:0;background:transparent;padding:0 12px;font:inherit;font-weight:800;color:var(--navy);min-width:64px;box-shadow:none}
+  .idgroup select:focus{outline:none}
+  .idgroup input{border:0!important;border-radius:0!important;box-shadow:none!important;flex:1;min-width:0}
+  .field input[type="checkbox"]{min-height:0;width:18px;height:18px;padding:0;margin:3px 0 0;border:1px solid #9aa8bb;border-radius:4px;background:#fff;box-shadow:none;flex:none;accent-color:var(--orange)}
+  .field input[type="checkbox"]:focus-visible{outline:3px solid var(--orange);outline-offset:2px;box-shadow:none;border-color:var(--orange)}
+  .field label.check{font-weight:500;color:var(--ink);font-size:13.5px;line-height:1.45}
+  .field.invalid .check{color:var(--err)}
+
+  .nav{display:flex;gap:10px;margin-top:16px}
+  .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:50px;border:1.5px solid var(--navy);border-radius:14px;background:transparent;color:var(--navy);font:inherit;font-weight:800;font-size:15.5px;cursor:pointer;transition:filter .2s,opacity .2s}
+  .btn:hover:not(:disabled){background:rgba(23,34,52,.06)}
+  .view-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .view-head h2{margin:0}
+  .back-arrow{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.85);color:var(--navy);width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
+  .back-arrow:hover{background:#fff}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.ghost{flex:0 0 auto;padding:0 18px;background:rgba(255,255,255,.85);color:var(--navy);border:1px solid var(--line)}
+  .form-err{color:var(--err);font-size:14px;margin-top:10px}
+
+  /* Pago */
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .tab{appearance:none;border:1px solid rgba(255,255,255,.95);border-radius:16px;padding:12px 10px;text-align:center;background:rgba(255,255,255,.6);cursor:pointer;font:inherit;font-size:15px;font-weight:700;color:var(--muted)}
+  .tab[aria-selected="true"]{background:#fff;color:var(--dark);box-shadow:inset 0 -3px 0 var(--orange)}
+  .tab small{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+  .frame{border-radius:18px;background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.95);padding:14px;min-width:0;overflow:hidden}
+  #vex-frame{width:100%;min-width:0;overflow:hidden}
+  #vex-frame iframe{display:block;width:100%!important;max-width:100%;min-height:560px;border:0}
+  .hint{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+  .trust{display:grid;gap:5px;margin:12px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--muted)}
+  .trust li::before{content:"✓ ";color:var(--ok);font-weight:800}
+  .paid-box{text-align:center;padding:22px 16px 14px;background:rgba(232,245,238,.95);border-radius:18px;color:#1f5c3d;animation:paid-in .5s ease both}
+  .paid-box h3{font-family:var(--head);color:#1f7a4d;font-size:22px;margin:0 0 8px}
+  .paid-box .ref{font-family:var(--head);font-weight:800;color:var(--dark);font-size:17px}
+  .paid-box .hint{font-size:13px;color:#4f7a63;margin-top:6px}
+  .check-anim{width:104px;height:104px;display:block;margin:0 auto 12px;animation:pop-in .7s cubic-bezier(.34,1.56,.64,1) both;filter:drop-shadow(0 8px 18px rgba(31,157,91,.35))}
+  @keyframes pop-in{0%{transform:scale(.3) rotate(-12deg);opacity:0}70%{transform:scale(1.12) rotate(3deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+  .paid-box h3{animation:pop-in .6s .5s cubic-bezier(.34,1.56,.64,1) both}
+  .progress .lbl::before{content:"✔";display:inline-block;width:20px;margin-right:2px;color:#1f9d5b;opacity:0;transform:scale(.4);transition:opacity .3s,transform .5s cubic-bezier(.34,1.56,.64,1)}
+  .progress li.done .lbl::before{opacity:1;transform:scale(1)}
+  .c-circle{fill:#e9f8ef;stroke:#1f9d5b;stroke-width:3;stroke-dasharray:151;stroke-dashoffset:151;animation:c-draw .6s ease-out forwards}
+  .c-tick{fill:none;stroke:#1f9d5b;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40;animation:c-draw .35s .55s ease-out forwards}
+  @keyframes c-draw{to{stroke-dashoffset:0}}
+  @keyframes paid-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  #v2.is-paid > *:not(#paid):not(.nav):not(.view-head){display:none}
+  #v2.is-paid .back-arrow{display:none}
+  #v2.is-paid{display:flex;flex-direction:column;flex:1;min-height:0}
+  #paid.paid-box{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:360px;margin:0 0 18px;border-radius:20px}
+  #v2 .nav{justify-content:center}
+  #to3{flex:0 0 auto;min-width:260px;width:auto}
+  #booked.paid-box{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;min-height:360px;border-radius:20px;margin:0}
+  #cal-step.booked-state{display:flex;flex-direction:column;flex:1;min-height:0}
+  #cal-step.booked-state>.cal-legend,#cal-step.booked-state>#fc,#cal-step.booked-state>.nav,#cal-step.booked-state>#show-cal{display:none!important}
+  #cal-step.booked-state #booked{flex:1}
+  .cal-legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin:4px 0 10px}
+  .cal-legend span{display:inline-flex;align-items:center;gap:6px}
+  .lg{display:inline-block;width:14px;height:14px;border-radius:5px}
+  .lg.free{background:rgba(236,120,32,.16);border:1.5px solid var(--orange)}
+  .lg.taken{background:repeating-linear-gradient(45deg,#e6e9ef 0 4px,#f4f6f9 4px 8px);border:1px solid #d5dbe5}
+  #fc{font-family:var(--body);color:var(--ink);font-size:15px;flex:1;min-height:0}
+  #fc .fc-toolbar-title{font-size:21px!important}
+  #fc .fc-timegrid-slot{height:auto}
+  #fc .fc-event.free,#fc .fc-event.free .fc-event-main,#fc .fc-event.free .fc-event-title{color:var(--navy)!important}
+  #fc .fc-timegrid-slot-label-cushion{font-size:13.5px;font-weight:700}
+  #fc .fc-col-header-cell-cushion{font-size:14px;padding:10px 4px}
+  #fc .fc-timegrid-col.closed .fc-timegrid-col-frame,#fc .fc-timegrid-col.closed{background:repeating-linear-gradient(135deg,#d3d8e1 0 10px,#e3e7ee 10px 20px)!important}
+  #fc th.closed,#fc .fc-col-header-cell.closed .fc-col-header-cell-cushion{color:#7b8596!important;background:#dfe4ec!important}
+  #fc .fc-event.free .fc-event-main{display:flex;align-items:center;justify-content:center;height:100%;font-weight:800;font-size:14px}
+  #fc .fc-event.taken .fc-event-main{display:flex;align-items:center;justify-content:center;height:100%;font-weight:700;font-size:13.5px;color:#3c4659}
+  #fc .fc-event.sel .fc-event-main{font-size:0}
+  #fc .fc-event.sel .fc-event-main::before{content:"Elegida ✓";font-size:14px;font-weight:800;color:var(--dark)}
+  #fc .fc-toolbar{gap:8px;flex-wrap:wrap}
+  #fc .fc-toolbar-title{font-family:var(--head);color:var(--dark);font-size:18px;font-weight:800;text-transform:capitalize}
+  #fc .fc-button{background:rgba(255,255,255,.9)!important;border:1px solid var(--line)!important;color:var(--navy)!important;border-radius:12px!important;box-shadow:none!important;font-weight:700;padding:7px 12px;text-transform:none}
+  #fc .fc-button:hover{background:#fff!important}
+  #fc .fc-button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+  #fc .fc-col-header-cell-cushion{color:var(--muted);font-weight:700;text-transform:capitalize;text-decoration:none}
+  #fc .fc-timegrid-slot-label-cushion{color:var(--muted);font-size:12.5px}
+  #fc th,#fc td,#fc .fc-scrollgrid{border-color:var(--line)!important}
+  #fc .fc-day-today{background:rgba(236,120,32,.05)!important}
+  #fc .fc-event{border-radius:12px;box-shadow:none;cursor:pointer;margin:3px 4px;padding:0;border-width:1.5px}
+  #fc .fc-event.free{background:rgba(236,120,32,.14);border:1.5px solid var(--orange);color:var(--navy)}
+  #fc .fc-event.free:hover{background:rgba(236,120,32,.24)}
+  #fc .fc-event.free.sel{background:var(--orange);color:var(--dark);border-color:var(--orange);box-shadow:0 6px 16px rgba(236,120,32,.35)}
+  #fc .fc-event.taken{background:repeating-linear-gradient(45deg,#bfc6d2 0 8px,#d3d9e2 8px 16px);border:1px solid #9aa4b4;color:#3c4659;cursor:not-allowed;opacity:1}
+
+  #fc .fc-timegrid-now-indicator-line{border-color:var(--orange)}
+  #fc .fc-timegrid-now-indicator-arrow{border-top-color:var(--orange);border-bottom-color:var(--orange)}
+  .ok{background:rgba(232,245,238,.95);color:#1f7a4d;border-radius:16px;padding:16px;font-size:15px;margin-top:14px}
+  .ref{font-family:var(--head);font-size:30px;font-weight:800;color:var(--dark);margin-top:4px;letter-spacing:.02em}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0 14px}
+  .cal .d{border-radius:12px;padding:9px 0;text-align:center;font-size:14px;background:rgba(255,255,255,.75);cursor:pointer;border:1px solid rgba(255,255,255,.95)}
+  .cal .d.off{color:#9aa6b6;background:rgba(255,255,255,.3);cursor:not-allowed}
+  .cal .d.sel{background:var(--navy);color:#fff}
+  .cal .h{font-size:11px;color:var(--muted);text-align:center;border:0;background:none;cursor:default}
+  .slots{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .slot{border:1px solid var(--navy);color:var(--navy);border-radius:12px;padding:9px 14px;font-size:14px;background:rgba(255,255,255,.85);cursor:pointer}
+  .slot.sel{background:var(--navy);color:#fff}
+  .view{display:none}.view.on{display:block}
+  .hidden{display:none!important}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:16px 0 0}
+</style>
+</head>
+<body>
+<div class="ambient" id="ambient" aria-hidden="true"></div>
+<div class="mock">PRUEBA · sandbox de VEX Pay y PayPal · sin cobros reales</div>
+<div class="wrap">
+
+  <nav class="progress glass" aria-label="Progreso del pago"><ol id="steps"></ol></nav>
+
+  <div class="layout">
+    <aside class="summary" id="summary" aria-busy="true">
+      <img class="summary-logo" src="img/rocca-logo.png" alt="Rocca Ingeniería">
+      <div class="eyebrow" id="s-kind"><span class="skel" style="display:inline-block;width:140px;height:12px"></span></div>
+      <h2 id="s-title"><span class="skel" style="display:block;width:85%;height:22px;margin-top:10px"></span></h2>
+      <p class="desc" id="s-sub"><span class="skel" style="display:block;width:100%;height:12px;margin-top:10px"></span></p>
+      <ul class="quests" id="quests">
+        <li id="q1"><span class="q-t">Completa tus datos</span><span class="q-pill">Pendiente</span></li>
+        <li id="q2"><span class="q-t">Paga tu visita</span><span class="q-pill">Pendiente</span></li>
+        <li id="q3" class="sched hidden"><span class="q-t">Agenda el día</span><span class="q-pill">Pendiente</span></li>
+      </ul>
+      <ul class="lines" id="s-lines"></ul>
+      <div class="total-lbl">Total</div>
+      <div class="total" id="s-total">US$ —</div>
+      <div class="bs" id="s-bs"><span class="skel" style="display:inline-block;width:150px;height:18px"></span></div>
+      <div class="bcv" id="s-bcv"><span class="skel" style="display:inline-block;width:110px;height:12px"></span></div>
+      <div class="pill-info" id="s-bcvdate"></div>
+    </aside>
+
+    <section class="panel glass">
+      <!-- Paso 1: solicitud (los bloques salen del cobro) -->
+      <div class="view on" id="v1">
+        <div id="blocks"></div>
+        <div class="form-err" id="err1" hidden></div>
+      </div>
+
+      <!-- Paso 2: pago -->
+      <div class="view" id="v2">
+        <div class="view-head"><button class="back-arrow" id="back2" type="button" aria-label="Atrás"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><h2>Pago</h2></div>
+        <p class="lead">Elige cómo quieres pagar.</p>
+        <button class="card-back" id="card-back" type="button">← Otros métodos de pago</button>
+        <div class="pay-options" id="pay-options">
+          <button type="button" class="vex-btn" id="vex-btn"><span class="vex-k">Pagar con</span><img class="vex-logo" src="img/vexpay.svg" alt="VEX Pay"><small>Bolívares: pago móvil, transferencia o tarjeta venezolana</small></button>
+          <div class="pp-panel" id="pm-usd">
+            <div id="pp-button"></div>
+            <div id="pp-card"></div>
+          </div>
+        </div>
+        <div class="pay-overlay" id="pay-overlay" hidden><div class="spin"></div><p id="overlay-msg"></p><button type="button" class="link-btn" id="overlay-cancel" style="color:var(--navy)">Cambiar método de pago</button></div>
+        <ul class="trust">
+          <li>Pago seguro: lo procesan VEX Pay y PayPal, plataformas de pago verificadas.</li>
+          <li>Rocca no recibe ni guarda datos de tu tarjeta.</li>
+        </ul>
+        <div class="form-err" id="err2" hidden></div>
+        <div class="paid-box" id="paid" hidden>
+          <svg class="check-anim" viewBox="0 0 52 52" aria-hidden="true"><circle class="c-circle" cx="26" cy="26" r="24"/><path class="c-tick" d="M14 27 l8 8 l16 -18"/></svg>
+          <h3>¡Éxito! Tu pago ha sido procesado.</h3>
+          <div>Tu referencia es <span class="ref" id="ref">ROCCA-—</span></div>
+          <div class="hint">La enviamos también a tu correo.</div>
+        </div>
+        <div class="nav"><button class="btn" id="to3" hidden type="button">Continuar</button></div>
+      </div>
+
+      <!-- Paso 3: dirección y fecha (solo visitas) -->
+      <div class="view" id="v3">
+        <div class="step on" id="loc-step">
+          <div class="sub-label">Dónde será la visita</div>
+          <h2>Ubicación</h2>
+          <p class="lead">Necesitamos esto para programar al ingeniero.</p>
+          <div class="grid2">
+            <div class="field" data-f="city"><label for="city" class="req">Ciudad y estado</label><input id="city" autocomplete="address-level2" placeholder="Ej. Chacao, Miranda"><div class="msg"></div></div>
+            <div class="field" data-f="address"><label for="address" class="req">Dirección de la visita</label><input id="address" autocomplete="street-address" placeholder="Calle, edificio y piso"><div class="msg"></div></div>
+          </div>
+          <label class="check" style="margin-top:14px"><input type="checkbox" id="want-invoice"><span>Necesito factura (opcional)</span></label>
+          <div id="invoice-fields" hidden>
+            <div class="grid2">
+              <div class="field" data-f="rif"><label for="rif">Cédula o RIF</label><div class="idgroup"><select id="rif-type" aria-label="Tipo de documento"><option>V</option><option>E</option><option>J</option><option>G</option><option>P</option></select><input id="rif" inputmode="numeric" placeholder="12345678"></div><div class="msg"></div></div>
+              <div class="field" data-f="company"><label for="company">Razón social (opcional)</label><input id="company" placeholder="Ej. Constructora Ejemplo, C.A."><div class="msg"></div></div>
+            </div>
+          </div>
+          <div class="nav"><button class="btn" id="loc-next" type="button">Elegir fecha</button></div>
+          <div class="form-err" id="err3" hidden></div>
+        </div>
+        <div class="step" id="cal-step">
+          <h2>Elige la fecha de tu visita</h2>
+          <p class="lead">Solo se muestran horarios que el equipo preaprobó y que siguen libres.</p>
+          <button type="button" class="btn ghost" id="show-cal">Ver horarios disponibles</button>
+          <div class="cal-legend"><span><i class="lg free"></i>Disponible</span><span><i class="lg taken"></i>Ocupado</span></div>
+          <div id="fc"></div>
+          <div class="nav"><button class="btn ghost" id="loc-back" type="button">Atrás</button><button class="btn" id="confirm" disabled type="button">Confirmar visita</button></div>
+          <div class="paid-box" id="booked" hidden><svg class="check-anim" viewBox="0 0 52 52" aria-hidden="true"><circle class="c-circle" cx="26" cy="26" r="24"/><path class="c-tick" d="M14 27 l8 8 l16 -18"/></svg><h3>¡Visita agendada!</h3><div>Te enviamos la confirmación y el archivo de calendario a tu correo.</div><div class="hint">Ya puedes cerrar esta ventana.</div><div class="nav" style="margin-top:20px"><a class="btn" href="https://roccaingenieria.com/" style="flex:0 0 auto;min-width:240px;text-decoration:none">Volver a Rocca</a></div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer>Rocca Ingeniería · Pagos con VEX Pay (bolívares) y PayPal (dólares).</footer>
+</div>
+
+<script type="module">
+  const API = "/pay/api";
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const PAY_CODE = params.get("p") || "visita";
+  const LEAD = params.get("lead");
+  const money = (n, cur) => n == null ? "—" : (cur === "VES"
+    ? "Bs. " + Number(n).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : "US$ " + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+
+  // Estado: datos del cliente + visita creada en el servidor
+  const st = { pay: null, d: {}, type: null, docType: null, visitId: null, sessionId: null, blocks: [], returnView: 1, cur: 0 };
+
+  // Ambient
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.body.classList.add("reduce");
+
+  async function api(path, opts = {}) {
+    const r = await fetch(API + path, { headers: { "content-type": "application/json" }, ...opts });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const e = new Error(j.error === "validation" ? "Revisa los campos marcados." : (j.message || j.error || ("HTTP " + r.status)));
+      e.fields = j.fields || []; e.status = r.status;
+      throw e;
+    }
+    return j;
+  }
+
+  // ---------- Resumen (la solicitud completa, editable) ----------
+  function renderSummary(p) {
+    $("s-kind").textContent = p.kind === "visit" ? "Visita técnica" : "Pago de proyecto";
+    $("s-title").textContent = p.title;
+    $("s-sub").textContent = p.subtitle;
+    $("s-lines").innerHTML = p.lines.map(l => "<li><span>" + l.label + "</span><b>" + money(l.usd, "USD") + "</b></li>").join("");
+    $("s-total").textContent = money(p.totalUsd, "USD");
+    $("s-bs").textContent = p.vesAmount ? money(p.vesAmount, "VES") : "";
+    $("summary").removeAttribute("aria-busy");
+
+    $("q3").classList.toggle("hidden", !p.schedule);
+  }
+  function setQuest(id, text, done) {
+    const li = $(id);
+    li.querySelector(".q-pill").textContent = text;
+    li.classList.toggle("done", !!done);
+  }
+  function liveSummary() {
+    const set = (id, v) => { const d = $(id); d.textContent = v || "Pendiente"; d.classList.toggle("empty", !v); };
+    const done1 = !!(st.d.name && (st.d.phone || st.d.email));
+    setQuest("q1", done1 ? "Completado" : "Pendiente", done1);
+  }
+  // Boton "Editar" por dato del resumen: abre el bloque correspondiente
+  function addEditButtons() {
+    const map = { "s-name": "identity", "s-contact": "contact" };
+    Object.entries(map).forEach(([id, blk]) => {
+      const dd = $(id), row = dd.nextElementSibling;
+      if (row && row.tagName === "SPAN" && !row.querySelector("button")) {
+        row.innerHTML = '<button type="button" data-edit="' + blk + '">Editar</button>';
+      }
+    });
+  }
+
+  // ---------- Bloques del paso 1 (segun lo que pide el cobro) ----------
+  function buildBlocks(p) {
+    const req = p.requires, B = [];
+    if (req.includes("service")) B.push({ id: "service", html: `
+      <div class="sub-label">¿Qué necesitas?</div><h2>¿Qué quieres hacer?</h2><p class="lead">Elige una opción.</p>
+      <div class="pills" data-group="service">
+        ${["Remodelar|Transformar un espacio existente", "Construir|Empezar desde cero", "Diseñar|Dar forma a tus ideas", "Ingeniería|Soluciones técnicas", "No estoy seguro|Te orientamos sobre el siguiente paso"]
+          .map(x => { const [a, b] = x.split("|"); return `<button type="button" class="pick" aria-pressed="false" data-value="${a}"><b>${a}</b><small>${b}</small></button>`; }).join("")}
+      </div>` });
+    if (req.includes("contact")) B.push({ id: "contact", html: `
+      <div class="sub-label">Tus datos</div><h2>¿Cómo te llamas y te contactamos?</h2><p class="lead">Con WhatsApp o correo basta. Te confirmamos por ambos si los das.</p>${req.includes("name") ? `<div class="field" data-f="name"><label for="name" class="req">Nombre y apellido</label><input id="name" autocomplete="name" placeholder="Ej. María Pérez"><div class="msg"></div></div>` : ""}
+      <div class="grid2">
+        <div class="field" data-f="phone"><label for="phone" class="req">WhatsApp</label><input id="phone" inputmode="tel" autocomplete="tel" placeholder="+58 412 000 0000"><div class="msg"></div></div>
+        <div class="field" data-f="email"><label for="email" class="req">Correo</label><input id="email" type="email" autocomplete="email" placeholder="maria@correo.com"><div class="msg"></div></div>
+      </div>
+      <div class="field" data-f="consent"><label class="check"><input type="checkbox" id="consent"><span>Acepto que Rocca use estos datos para ${p.kind === "visit" ? "cotizar y agendar mi visita" : "procesar este pago y mi facturación"}. <span style="color:#b94d08">[Texto legal pendiente de Rocca]</span></span></label><div class="msg"></div></div>` });
+    return B;
+  }
+
+  function showBlocks(p) {
+    st.blocks = buildBlocks(p);
+    $("blocks").innerHTML = st.blocks.map((b, i) => `<div class="step" data-block="${i}" data-id="${b.id}">${b.html}<div class="nav">${i > 0 ? '<button class="btn ghost" type="button" data-back="' + i + '">Atrás</button>' : ""}<button class="btn" type="button" data-next="${i}">${i === st.blocks.length - 1 ? "Continuar al pago" : "Continuar"}</button></div></div>`).join("");
+    wireBlocks();
+    prefillFields();
+    setBlock(0);
+  }
+  function setBlock(i) {
+    st.cur = i;
+    document.querySelectorAll("#blocks .step").forEach((s, k) => s.classList.toggle("on", k === i));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function blockIndex(id) { return st.blocks.findIndex(b => b.id === id); }
+
+  // Boton Editar del resumen: vuelve al paso 1 en ese bloque y recuerda donde estaba
+  function editBlock(id) {
+    const i = blockIndex(id);
+    if (i < 0) return;
+    st.returnView = document.getElementById("v2").classList.contains("on") ? 2 : 1;
+    st.editing = true;
+    go(1);
+    setBlock(i);
+  }
+
+  // Valores que ya conocemos se muestran antes de que el cliente toque algo
+  async function restoreVisit() {
+    const fromUrl = new URLSearchParams(location.search).get("v");
+    const vid = fromUrl || (LEAD ? null : localStorage.getItem("rocca-visit:" + PAY_CODE));
+    if (!vid) return;
+    let r;
+    try { r = await api("/resume?v=" + encodeURIComponent(vid)); }
+    catch (_) { localStorage.removeItem("rocca-visit:" + PAY_CODE); return; }
+    st.visitId = r.visitId;
+    Object.assign(st.d, { name: r.name, phone: r.phone, email: r.email, service: r.service, city: r.city, address: r.address, rif: r.rif, type: r.type, company: r.company });
+    prefillFields();
+    liveSummary();
+    go(2);
+    if (r.paid) markPaid(r.reference);
+  }
+  function prefillFields() {
+    const d = st.d;
+    if (d.service) document.querySelector('[data-group="service"] [data-value="' + d.service + '"]')?.click();
+    if (d.type) document.querySelector('[data-group="type"] [data-value="' + d.type + '"]')?.click();
+    ["name", "phone", "email", "city", "address", "company"].forEach(k => { if (d[k] && $(k)) $(k).value = d[k]; });
+    if (d.rif && $("rif")) {
+      if (st.type === "juridica") $("rif").value = d.rif;
+      else { const m = d.rif.match(/^([VEP])-?(.*)$/i); if (m) { document.querySelector('[data-doc="' + m[1].toUpperCase() + '"]')?.click(); $("rif").value = m[2]; } }
+    }
+    liveSummary();
+  }
+
+  function wireBlocks() {
+    document.querySelectorAll("[data-group]").forEach(g => {
+      g.querySelectorAll(".pick").forEach(b => b.addEventListener("click", () => {
+        g.querySelectorAll(".pick").forEach(x => x.setAttribute("aria-pressed", "false"));
+        b.setAttribute("aria-pressed", "true");
+        if (g.dataset.group === "service") { st.d.service = b.dataset.value; liveSummary(); }
+        if (g.dataset.group === "type") {
+          st.type = b.dataset.value;
+          $("identity-fields").hidden = false;
+          const co = st.type === "juridica";
+          document.querySelector('[data-f="company"]').hidden = !co;
+          $("rif-label").textContent = co ? "RIF" : "Documento";
+          $("doc-chips").hidden = co;
+          $("rif").value = "";
+          $("rif").placeholder = co ? "Ej. J-12345678-9" : "Elige V, E o pasaporte";
+          if (!co) { st.docType = null; document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", "false")); }
+        }
+      }));
+    });
+    document.querySelectorAll(".chip[data-doc]").forEach(c => c.addEventListener("click", () => {
+      document.querySelectorAll(".chip[data-doc]").forEach(x => x.setAttribute("aria-pressed", "false"));
+      c.setAttribute("aria-pressed", "true");
+      st.docType = c.dataset.doc;
+      $("rif").placeholder = st.docType === "P" ? "Número de pasaporte" : "Ej. 12345678";
+      $("rif").value = "";
+      syncData();
+      validateField("rif");
+    }));
+    document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", () => setBlock(+b.dataset.back - 1)));
+    document.querySelectorAll("[data-next]").forEach(b => b.addEventListener("click", () => {
+      const i = +b.dataset.next;
+      if (!blockValid(st.blocks[i].id)) return;
+      if (st.editing && basicsComplete()) return submitVisit();
+      if (i < st.blocks.length - 1) return setBlock(i + 1);
+      submitVisit();
+    }));
+    ["name", "phone", "email", "rif", "company", "city", "address"].forEach(id => { const el = $(id); if (el) el.addEventListener("input", () => { syncData(); liveSummary(); }); });
+  }
+
+  function basicsComplete() {
+    const r = st.pay.requires;
+    if (r.includes("service") && !st.d.service) return false;
+    if (r.includes("name") && !/^\S+\s+\S+/.test((st.d.name || "").trim())) return false;
+    if (r.includes("contact")) {
+      const phoneOk = (st.d.phone || "").replace(/\D/g, "").length >= 10;
+      const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(st.d.email || "");
+      if (!phoneOk || !emailOk) return false;
+    }
+    return true;
+  }
+
+  function syncData() {
+    const v = id => ($(id) ? $(id).value.trim() : "");
+    if ($("name")) st.d.name = v("name");
+    if ($("phone")) st.d.phone = v("phone");
+    if ($("email")) st.d.email = v("email");
+    if ($("company")) st.d.company = v("company");
+    if ($("rif")) st.d.rif = $("rif-type").value + "-" + v("rif").replace(/[\s-]/g, "").toUpperCase();
+    if ($("city")) st.d.city = v("city");
+    if ($("address")) st.d.address = v("address");
+    if (st.type) st.d.type = st.type;
+  }
+
+  const RULES = {
+    name:    { el: "name",    check: v => /^\S+\s+\S+/.test(v.trim()) ? "" : "Escribe nombre y apellido." },
+    rif:     { el: "rif",     check: v => { const t = $("rif-type").value, n = v.trim().replace(/[\s-]/g, "").toUpperCase(); const ok = t === "P" ? /^[A-Z0-9]{6,12}$/.test(n) : t === "J" || t === "G" ? /^\d{9}$/.test(n) : /^\d{6,9}$/.test(n); return ok ? "" : (t === "J" || t === "G" ? "Escribe los 9 dígitos del RIF." : "Escribe el número de tu documento."); } },
+    company: { el: "company", check: () => "" },
+    phone:   { el: "phone",   check: v => v.replace(/\D/g, "").length >= 10 ? "" : "Escribe un WhatsApp válido (mínimo 10 dígitos)." },
+    email:   { el: "email",   check: v => /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.trim()) ? "" : "Escribe un correo válido." },
+    city:    { el: "city",    check: v => v.trim().length >= 3 ? "" : "Escribe ciudad y estado." },
+    address: { el: "address", check: v => v.trim().length >= 8 ? "" : "Escribe la dirección (mínimo 8 caracteres)." }
+  };
+  function validateField(k) {
+    const r = RULES[k], el = $(r.el), wrap = document.querySelector('[data-f="' + k + '"]');
+    if (!el || !wrap) return true;
+    const msg = r.check(el.value || "");
+    wrap.classList.toggle("invalid", !!msg);
+    wrap.querySelector(".msg").textContent = msg;
+    return !msg;
+  }
+  function blockValid(id) {
+    if (id === "service") {
+      if (!st.d.service) { document.querySelector("[data-group='service']").scrollIntoView({ behavior: "smooth", block: "center" }); return false; }
+      return true;
+    }
+    if (id === "identity") return checkKeys(["name"]);
+    if (id === "contact") {
+      const ok = checkKeys(st.pay.requires.includes("name") ? ["name", "phone", "email"] : ["phone", "email"]);
+      const c = $("consent");
+      const cwrap = document.querySelector('[data-f="consent"]');
+      cwrap.classList.toggle("invalid", !c.checked);
+      cwrap.querySelector(".msg").textContent = c.checked ? "" : "Debes aceptar para continuar.";
+      return ok && c.checked;
+    }
+    return true;
+  }
+  function checkKeys(keys) {
+    const bad = keys.filter(k => !validateField(k));
+    if (bad.length) $(RULES[bad[0]].el).focus();
+    return bad.length === 0;
+  }
+  Object.keys(RULES).forEach(k => {
+    document.addEventListener("focusout", e => { if (e.target.id === RULES[k].el) validateField(k); });
+    document.addEventListener("input", e => { if (e.target.id === RULES[k].el && document.querySelector('[data-f="' + k + '"]')?.classList.contains("invalid")) validateField(k); });
+  });
+
+  // Paso 1 completo: crea (o actualiza) la visita y pasa al pago
+  async function submitVisit() {
+    $("err1").hidden = true;
+    syncData();
+    const body = { p: PAY_CODE, visitId: st.visitId, service: st.d.service || "", name: st.d.name || "",
+      phone: st.d.phone || "", email: st.d.email || "",
+      consent: $("consent") ? $("consent").checked : true };
+    try {
+      const j = await api("/visit", { method: "POST", body: JSON.stringify(body) });
+      st.visitId = j.visitId;
+      localStorage.setItem("rocca-visit:" + PAY_CODE, j.visitId);
+      st.editing = false;
+      st.returnView = 2;
+      go(2);
+    } catch (x) {
+      $("err1").textContent = x.message; $("err1").hidden = false;
+      if (x.fields && x.fields.length) x.fields.forEach(k => { const m = { phone: "phone", email: "email", name: "name", rif: "rif", company: "company", consent: "consent", service: "service" }[k]; if (m && RULES[m]) validateField(m); });
+    }
+  }
+
+  // ---------- Vistas ----------
+  function jumpStep(n) {
+    const max = st.maxStep || 1;
+    if (n > max || (st.paid && n < 3) || (n === 3 && !st.pay.schedule)) return;
+    go(n);
+  }
+  function go(n) {
+    const total = st.pay.schedule ? 3 : 2;
+    st.maxStep = Math.max(st.maxStep || 1, n);
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("on"));
+    $("v" + n).classList.add("on");
+    document.querySelectorAll("#steps li").forEach(li => {
+      const s = +li.dataset.step;
+      li.className = s === n ? "on" : (s < n ? "done" : "");
+      li.querySelector(".seg i").style.width = s < n ? "100%" : "0%";
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    void total;
+  }
+  window.go = go;
+
+  function renderSteps(p) {
+    const names = ["Completa tus datos", "Paga tu visita"].concat(p.schedule ? ["Agenda el día"] : []);
+    $("steps").style.gridTemplateColumns = "repeat(" + names.length + ",minmax(0,1fr))";
+    $("steps").innerHTML = names.map((n, i) => '<li data-step="' + (i + 1) + '"><div class="seg"><i></i></div><div class="lbl">' + n + "</div></li>").join("");
+    if (!p.schedule) document.getElementById("v3").remove();
+    document.querySelector("#steps li").className = "on";
+    document.querySelectorAll("#steps li").forEach(li => li.addEventListener("click", () => jumpStep(+li.dataset.step)));
+  }
+
+  // Pago: un metodo elegido = una sesion de VEX con ese metodo
+  $("back2").addEventListener("click", () => { if (st.paid) return; st.returnView = 2; go(1); setBlock(st.blocks.length - 1); });
+  const WAIT_MSG = "Cuando pagues, esta página se actualizará sola.";
+  function placePayOverlay() {
+    const r = $("v2").getBoundingClientRect(), o = $("pay-overlay");
+    Object.assign(o.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+  }
+  function payOverlay(msg) {
+    $("overlay-msg").textContent = msg || "";
+    $("pay-overlay").hidden = !msg;
+    $("v2").classList.toggle("is-waiting", !!msg);
+    if (msg) placePayOverlay();
+  }
+  document.body.appendChild($("pay-overlay"));
+  window.addEventListener("resize", () => { if (!$("pay-overlay").hidden) placePayOverlay(); });
+  window.addEventListener("scroll", () => { if (!$("pay-overlay").hidden) placePayOverlay(); }, { passive: true });
+  $("overlay-cancel").addEventListener("click", () => payOverlay(""));
+
+  $("vex-btn").addEventListener("click", () => {
+    payOverlay("Abriendo VEX Pay…");
+    startVex(window.open("about:blank", "_blank"));
+  });
+
+  function setCardMode(on) {
+    $("v2").classList.toggle("card-mode", on);
+  }
+
+  function loadPayPal(clientId) {
+    const s = document.createElement("script");
+    s.src = "https://www.sandbox.paypal.com/sdk/js?client-id=" + encodeURIComponent(clientId) + "&currency=USD&intent=capture&disable-funding=credit,paylater";
+    s.onload = () => {
+      const common = {
+        style: { layout: "vertical", color: "gold", shape: "rect", label: "pay", height: 45 },
+        createOrder: async () => {
+          try {
+            const id = (await api("/paypal/order", { method: "POST", body: JSON.stringify({ p: PAY_CODE, visitId: st.visitId }) })).id;
+            payOverlay(WAIT_MSG);
+            return id;
+          } catch (x) { payOverlay(""); throw x; }
+        },
+        onApprove: async (data) => {
+          payOverlay("Confirmando tu pago…");
+          let j = null;
+          try { j = await api("/paypal/capture/" + data.orderID, { method: "POST", body: "{}" }); }
+          catch (x) { payOverlay(""); $("err2").textContent = x.message || "Ha ocurrido un error. Intenta nuevamente más tarde."; $("err2").hidden = false; return; }
+          payOverlay("");
+          if (j && j.reference) return markPaid(j.reference);
+        },
+        onCancel: () => payOverlay(""),
+        onError: () => { payOverlay(""); $("err2").textContent = "PayPal no pudo completar el pago. Intenta de nuevo."; $("err2").hidden = false; }
+      };
+      const drawYellow = () => {
+        $("pp-button").innerHTML = "";
+        window.paypal.Buttons(Object.assign({ fundingSource: window.paypal.FUNDING.PAYPAL,
+          onClick: () => payOverlay("Abriendo PayPal…") }, common)).render("#pp-button");
+      };
+      drawYellow();
+      let ppW = $("pp-button").clientWidth;
+      new ResizeObserver(() => { const w = $("pp-button").clientWidth; if (w && Math.abs(w - ppW) > 2) { ppW = w; drawYellow(); } }).observe($("pp-button"));
+
+      window.paypal.Buttons({
+        fundingSource: window.paypal.FUNDING.CARD,
+        style: { layout: "vertical", color: "black", shape: "rect", label: "pay", height: 45 },
+        createOrder: async () => (await api("/paypal/order", { method: "POST", body: JSON.stringify({ p: PAY_CODE, visitId: st.visitId }) })).id,
+        onApprove: async (data) => {
+          const j = await api("/paypal/capture/" + data.orderID, { method: "POST", body: "{}" }).catch(() => null);
+          if (j && j.reference) return markPaid(j.reference);
+          $("err2").textContent = "No pudimos confirmar el pago. Intenta de nuevo."; $("err2").hidden = false;
+        },
+        onError: () => { $("err2").textContent = "No pudimos completar el pago con tarjeta. Intenta de nuevo."; $("err2").hidden = false; }
+      })
+        .render("#pp-card").catch(() => { $("err2").textContent = "No pudimos cargar el formulario de tarjeta."; $("err2").hidden = false; });
+      // El formulario de PayPal cambia de altura al abrirse y al cerrarse (tambien con su X):
+      // al abrirse usamos el ancho completo; al cerrarse volvemos a los metodos.
+      // Modo tarjeta: se revisa la altura del formulario de PayPal (tambien cuando se cierra con su X)
+      setInterval(() => {
+        const hh = Math.max(0, ...[...document.querySelectorAll("#pp-card iframe")].map(f => f.getBoundingClientRect().height));
+        const on = $("v2").classList.contains("card-mode");
+        if (hh < 120) { st.cardDismissed = false; if (on) setCardMode(false); }
+        else if (hh > 300 && !st.cardDismissed && !on) setCardMode(true);
+      }, 300);
+          };
+    $("card-back").addEventListener("click", () => { st.cardDismissed = true; setCardMode(false); });
+    document.head.appendChild(s);
+  }
+
+  async function startVex(win) {
+    try {
+      if (!st.vexUrl) {
+        const s = await api("/vex/session", { method: "POST", body: JSON.stringify({ p: PAY_CODE, visitId: st.visitId }) });
+        st.sessionId = s.id;
+        st.vexUrl = s.url;
+      }
+      if (win && !win.closed) win.location.href = st.vexUrl;
+      else window.open(st.vexUrl, "_blank", "noopener");
+      payOverlay(WAIT_MSG);
+      pollVex();
+    } catch (x) {
+      if (win && !win.closed) win.close();
+      payOverlay("");
+      $("err2").textContent = x.status === 409 ? "Primero confirma tus datos." : "No pudimos preparar el pago: " + x.message;
+      $("err2").hidden = false;
+    }
+  }
+
+  async function pollVex() {
+    for (let i = 0; i < 200; i++) {
+      const j = await api("/vex/status/" + st.sessionId).catch(() => null);
+      if (j && j.paid) return markPaid(j.reference);
+      if (j && j.failed && j.message) { $("err2").textContent = j.message; $("err2").hidden = false; }
+      await new Promise(r => setTimeout(r, 3000));
+    }
+    payOverlay("");
+    $("err2").textContent = "Aún no recibimos la confirmación. Si ya pagaste, escribe a Rocca con tu comprobante.";
+    $("err2").hidden = false;
+  }
+
+  function markPaid(reference) {
+    payOverlay("");
+    $("err2").hidden = true;
+    st.paid = true;
+    const s2 = document.querySelector('#steps li[data-step="2"]');
+    if (s2) { s2.classList.add("done"); s2.querySelector(".seg i").style.width = "100%"; }
+    setQuest("q2", "Pagado", true);
+    $("v2").classList.add("is-paid");
+    $("ref").textContent = reference;
+    $("paid").hidden = false;
+    $("to3").textContent = st.pay.schedule ? "Continuar" : "Listo";
+    $("to3").disabled = false;
+    setTimeout(() => { $("to3").hidden = false; }, 1200);
+  }
+  $("to3").addEventListener("click", () => { if (st.pay.schedule) go(3); });
+
+  // Paso 3: ubicacion y fecha (solo visitas)
+  $("show-cal").addEventListener("click", () => {
+    $("cal-step").classList.add("show-cal");
+    $("show-cal").hidden = true;
+    if (fc) fc.updateSize(); else initCal();
+  });
+  $("want-invoice").addEventListener("change", () => { $("invoice-fields").hidden = !$("want-invoice").checked; });
+  $("loc-next").addEventListener("click", async () => {
+    $("err3").hidden = true;
+    syncData();
+    if (!checkKeys(["city", "address"])) return;
+    const inv = $("want-invoice").checked;
+    if (inv && !validateField("rif")) { $("rif").focus(); return; }
+    try {
+      await api("/schedule", { method: "POST", body: JSON.stringify({ visitId: st.visitId, city: st.d.city, address: st.d.address,
+        invoice: inv, rif: inv ? st.d.rif : "", company: inv ? (st.d.company || "") : "" }) });
+      liveSummary();
+      $("loc-step").classList.remove("on");
+      $("cal-step").classList.add("on");
+      initCal();
+    } catch (x) { $("err3").textContent = x.message; $("err3").hidden = false; }
+  });
+  $("loc-back").addEventListener("click", () => { $("cal-step").classList.remove("on"); $("loc-step").classList.add("on"); });
+
+  // ---------- Calendario (FullCalendar + disponibilidad del admin) ----------
+  let fc = null, fcReady = null, openDates = new Set();
+  function markClosedDays() {
+    const today = ymd(new Date());
+    document.querySelectorAll("#fc [data-date]").forEach(el => {
+      const d = el.dataset.date;
+      el.classList.toggle("closed", !openDates.has(d) || d < today);
+    });
+  }
+  const pad = n => String(n).padStart(2, "0");
+  const ymd = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const naive = d => ymd(d) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":00";
+  function loadFC() {
+    if (window.FullCalendar) return Promise.resolve();
+    if (!fcReady) {
+      const add = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+      fcReady = add("https://cdn.jsdelivr.net/npm/fullcalendar@6/index.global.min.js")
+        .then(() => add("https://cdn.jsdelivr.net/npm/@fullcalendar/core@6/locales/es.global.min.js").catch(() => {}));
+    }
+    return fcReady;
+  }
+  async function initCal() {
+    try { await loadFC(); }
+    catch (_) { $("err3").textContent = "No pudimos cargar el calendario. Revisa tu conexión."; $("err3").hidden = false; return; }
+    const cfg = await api("/availability/config");
+    if (fc) { fc.refetchEvents(); return; }
+    const hidden = [0, 1, 2, 3, 4, 5, 6].filter(x => !cfg.days.map(d => d % 7).includes(x));
+    const dur = pad(Math.floor(cfg.slot / 60)) + ":" + pad(cfg.slot % 60) + ":00";
+    fc = new FullCalendar.Calendar($("fc"), {
+      initialView: "timeGridWeek", locale: "es", timeZone: "local", firstDay: 1,
+      headerToolbar: { left: "prev,next today", center: "title", right: "" },
+      buttonText: { today: "Hoy" },
+      allDaySlot: false, height: "parent", expandRows: true, displayEventTime: false,
+      dayHeaderFormat: { weekday: "short", day: "numeric", month: "numeric" },
+      slotMinTime: cfg.start + ":00", slotMaxTime: cfg.end + ":00", slotDuration: dur, slotLabelInterval: dur,
+      slotLabelFormat: { hour: "2-digit", minute: "2-digit", hour12: false },
+      eventTimeFormat: { hour: "2-digit", minute: "2-digit", hour12: false },
+      hiddenDays: hidden,
+      validRange: { start: cfg.today, end: cfg.until },
+      events: (info, ok, fail) => api("/availability?from=" + ymd(info.start) + "&to=" + ymd(new Date(info.end - 1)))
+        .then(j => {
+          openDates = new Set(j.slots.map(s => s.start.slice(0, 10)));
+          ok(j.slots.map(s => ({ start: s.start, end: s.end, title: s.status === "free" ? "Libre" : "Ocupado",
+            classNames: [s.status], extendedProps: { status: s.status } })));
+          setTimeout(markClosedDays, 30);
+        })
+        .catch(fail),
+      eventClick: info => { if (info.event.extendedProps.status === "free") pickSlot(info.event, info.el); }
+    });
+    fc.render();
+  }
+  function pickSlot(event, el) {
+    document.querySelectorAll("#fc .fc-event.sel").forEach(x => x.classList.remove("sel"));
+    el.classList.add("sel");
+    st.slot = naive(event.start);
+    const [d, t] = st.slot.split("T");
+    setQuest("q3", "Elegido: " + d.split("-").reverse().join("/") + " · " + t.slice(0, 5), true);
+    $("confirm").disabled = false;
+  }
+  $("confirm").addEventListener("click", async () => {
+    if (!st.slot) return;
+    $("confirm").disabled = true;
+    $("err3").hidden = true;
+    try {
+      await api("/book", { method: "POST", body: JSON.stringify({ visitId: st.visitId, slot: st.slot }) });
+      $("confirm").hidden = true;
+      $("loc-back").hidden = true;
+      $("booked").hidden = false;
+      $("cal-step").classList.add("booked-state");
+    } catch (x) {
+      $("err3").textContent = x.status === 409 ? "Ese horario acaba de ocuparse. Elige otro." : x.message;
+      $("err3").hidden = false;
+      $("confirm").disabled = false;
+      st.slot = null;
+      if (fc) fc.refetchEvents();
+    }
+  });
+
+  // ---------- Arranque ----------
+  (async function init() {
+    let p;
+    try { p = await api("/payment?p=" + encodeURIComponent(PAY_CODE)); }
+    catch (_) { $("summary").innerHTML = '<p class="desc">Este enlace de pago no existe o ya no está disponible.</p>'; return; }
+    st.pay = p;
+    renderSummary(p);
+    renderSteps(p);
+    if (LEAD) {
+      try { st.d = (await api("/prefill?lead=" + encodeURIComponent(LEAD))).data || {}; } catch (_) {}
+    }
+    showBlocks(p);
+    liveSummary();
+    await restoreVisit();
+    api("/config").then(c => {
+      loadPayPal(c.paypalClientId);
+      if (c.bcvRate) $("s-bcv").textContent = "Tasa BCV " + Number(c.bcvRate).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (c.bcvUpdatedAt) {
+        const f = new Intl.DateTimeFormat("es-VE", { timeZone: "America/Caracas", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(c.bcvUpdatedAt));
+        const g = t => (f.find(x => x.type === t) || {}).value;
+        $("s-bcvdate").textContent = "actualizada el " + g("day") + "/" + g("month") + "/" + g("year") + " a las " + g("hour") + ":" + g("minute");
+      }
+    }).catch(() => { $("s-bcv").textContent = "Tasa no disponible"; });
+  })();
+</script>
+</body>
+</html>

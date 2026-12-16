@@ -1,0 +1,4 @@
+*.tgz
+*.log
+shots/
+node_modules/
